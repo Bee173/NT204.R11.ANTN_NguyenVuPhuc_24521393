@@ -1,0 +1,9 @@
+{
+  "test": "TC03_Invalid_event",
+  "status": "PASS",
+  "evidence": {
+    "invalid_inputs_rejected": 13,
+    "continues_after_errors": true,
+    "storage_failure_reported": true
+  }
+}
