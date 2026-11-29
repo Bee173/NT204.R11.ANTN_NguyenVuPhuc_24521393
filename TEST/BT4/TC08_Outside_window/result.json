@@ -1,0 +1,14 @@
+{
+  "test": "TC08_Outside_window",
+  "status": "PASS",
+  "evidence": {
+    "fixed_window": true,
+    "outside_creates_group": true,
+    "earlier_event_creates_group": true,
+    "counts": [
+      1,
+      1,
+      2
+    ]
+  }
+}
