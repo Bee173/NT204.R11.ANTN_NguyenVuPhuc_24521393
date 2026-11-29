@@ -1,0 +1,10 @@
+{
+  "test": "TC05_SID_filter",
+  "status": "PASS",
+  "evidence": {
+    "suppressed_sid": 10001,
+    "stored_sids": [
+      10002
+    ]
+  }
+}
