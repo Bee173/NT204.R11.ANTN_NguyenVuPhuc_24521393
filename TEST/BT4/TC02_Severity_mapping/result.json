@@ -1,0 +1,14 @@
+{
+  "test": "TC02_Severity_mapping",
+  "status": "PASS",
+  "evidence": {
+    "severities": [
+      "CRITICAL",
+      "HIGH",
+      "LOW",
+      "MEDIUM",
+      "MEDIUM"
+    ],
+    "fallback_tested": true
+  }
+}
