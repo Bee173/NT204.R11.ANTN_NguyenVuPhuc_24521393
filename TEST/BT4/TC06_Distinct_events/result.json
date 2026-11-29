@@ -1,0 +1,8 @@
+{
+  "test": "TC06_Distinct_events",
+  "status": "PASS",
+  "evidence": {
+    "distinct_groups": 7,
+    "classification_preserved": true
+  }
+}
