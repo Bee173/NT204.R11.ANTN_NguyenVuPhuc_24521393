@@ -1,0 +1,10 @@
+{
+  "test": "TC13_Protocol_time",
+  "status": "PASS",
+  "evidence": {
+    "tcp": 2,
+    "udp": 1,
+    "hour_boundary": true,
+    "timezone": "UTC"
+  }
+}
