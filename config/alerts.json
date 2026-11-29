@@ -1,0 +1,10 @@
+{
+  "storage_path": "../output/alerts.db",
+  "minimum_severity": "LOW",
+  "suppressed_sids": [],
+  "aggregation_enabled": true,
+  "aggregation_window": 60,
+  "severity_mapping": {"1": "HIGH", "2": "MEDIUM", "3": "LOW"},
+  "default_severity": "MEDIUM",
+  "report_top_n": 10
+}

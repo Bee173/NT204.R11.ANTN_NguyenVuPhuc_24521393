@@ -1,10 +1,14 @@
 import argparse
 import math
+import sqlite3
 import time
 from itertools import count
 from pathlib import Path
 from threading import Event, Lock, Thread
 
+from src.alert.config import check_paths, database_paths, load_config
+from src.alert.manager import AlertManager
+from src.alert.repository import AlertRepository
 from src.capture import capture_live, capture_pcap
 from src.core_engine.core_engine import CoreEngine
 from src.pipeline import parse_packet
@@ -56,6 +60,8 @@ def build_parser():
         default="output/detections.jsonl",
         help="JSONL output for Detection Events",
     )
+    parser.add_argument("--alert-config", help="JSON configuration for BT4 alerts")
+    parser.add_argument("--alert-db", help="Override the SQLite alert storage path")
     return parser
 
 
@@ -73,15 +79,32 @@ def main():
     parser = build_parser()
     args = parser.parse_args()
 
-    if Path(args.output).resolve() == Path(args.flow_output).resolve():
-        parser.error("--output and --flow-output must be different files")
-    if args.rules and Path(args.detection_output).resolve() in {
-        Path(args.output).resolve(),
-        Path(args.flow_output).resolve(),
-    }:
-        parser.error(
-            "--detection-output must be different from event and flow outputs"
-        )
+    if (args.alert_config or args.alert_db) and not args.rules:
+        parser.error("--alert-config/--alert-db require --rules")
+    try:
+        config = load_config(args.alert_config) if args.rules else None
+    except (OSError, ValueError) as error:
+        parser.error(str(error))
+    outputs = [args.output, args.flow_output]
+    if args.rules:
+        config.storage_path = args.alert_db or config.storage_path
+        outputs += [args.detection_output, config.storage_path]
+    inputs = [path for path in [args.pcap, args.alert_config, *(args.rules or [])] if path]
+    try:
+        check_paths(outputs, inputs)
+        if config is not None:
+            check_paths(database_paths(config.storage_path), inputs + outputs[:-1])
+    except (OSError, ValueError) as error:
+        parser.error(str(error))
+
+    repository = None
+    alert_manager = None
+    if config is not None:
+        try:
+            repository = AlertRepository(config.storage_path)
+        except (OSError, ValueError, sqlite3.Error) as error:
+            parser.error(f"alert storage: {error}")
+        alert_manager = AlertManager(repository, config)
 
     prepare_output(args.output)
     prepare_output(args.flow_output)
@@ -122,6 +145,7 @@ def main():
         })
 
         detections = ()
+        alerts = []
         with lock:
             # PCAP dùng timestamp packet; live dùng thời gian hiện tại.
             now = time.time() if args.interface else event.get("timestamp")
@@ -133,6 +157,11 @@ def main():
             detections = evaluate_event(engine, event)
             for detection in detections:
                 log_event(detection, args.detection_output)
+                result = alert_manager.process(detection)
+                if result["alert"] is not None:
+                    alerts.append(result)
+                elif result["status"] in {"error", "rejected"}:
+                    print(f"[ALERT WARNING] {result['reason']}")
 
             # Xuất ngay flow vừa CLOSED/RESET.
             if now is not None:
@@ -147,12 +176,14 @@ def main():
             f"{event.get('transport_protocol')} "
             f"{event.get('application_protocol')}"
         )
-        for detection in detections:
+        for result in alerts:
+            alert = result["alert"]
             print(
-                f"[ALERT] sid={detection['sid']} "
-                f"msg={detection['msg']} "
-                f"{detection['src_ip']}:{detection['src_port']} -> "
-                f"{detection['dst_ip']}:{detection['dst_port']}"
+                f"[ALERT] sid={alert['sid']} severity={alert['severity']} "
+                f"status={result['status']} count={alert['count']} "
+                f"msg={alert['msg']} "
+                f"{alert['src_ip']}:{alert['src_port']} -> "
+                f"{alert['dst_ip']}:{alert['dst_port']}"
             )
 
     def check_live_timeout():
@@ -178,9 +209,13 @@ def main():
         if timer is not None:
             timer.join()
 
-        with lock:
-            tracker.flush()
-            write_finished()
+        try:
+            with lock:
+                tracker.flush()
+                write_finished()
+        finally:
+            if repository is not None:
+                repository.close()
 
 
 if __name__ == "__main__":
