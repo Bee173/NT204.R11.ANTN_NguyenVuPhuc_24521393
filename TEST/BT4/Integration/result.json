@@ -1,0 +1,11 @@
+{
+  "test": "Integration",
+  "status": "PASS",
+  "evidence": {
+    "pcap_detection_alert_report": true,
+    "persisted_count_after_restart": 2,
+    "suppression_hides_console_alert": true,
+    "protected_paths": true,
+    "missing_db_not_created": true
+  }
+}
