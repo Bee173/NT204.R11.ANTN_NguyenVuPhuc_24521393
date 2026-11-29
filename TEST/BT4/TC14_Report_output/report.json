@@ -1,0 +1,56 @@
+{
+  "period": {
+    "from": 1795953600.0,
+    "to": 1795957200.0,
+    "timezone": "UTC"
+  },
+  "counting_policy": "Select groups by first_seen (inclusive). Distributions count groups; total_events sums their entire count, including events outside the selected period.",
+  "total_alerts": 1,
+  "total_events": 3,
+  "by_severity": {
+    "LOW": 0,
+    "MEDIUM": 0,
+    "HIGH": 1,
+    "CRITICAL": 0
+  },
+  "by_sid": {
+    "10001": 1
+  },
+  "by_classtype": {
+    "web-application-attack": 1
+  },
+  "by_protocol": {
+    "TCP": 1
+  },
+  "by_application_protocol": {
+    "HTTP": 1
+  },
+  "alerts_per_hour": {
+    "2026-11-29T12:00:00Z": 1
+  },
+  "top_n": 10,
+  "top_sids": [
+    {
+      "sid": 10001,
+      "alerts": 1
+    }
+  ],
+  "top_classtypes": [
+    {
+      "classtype": "web-application-attack",
+      "alerts": 1
+    }
+  ],
+  "top_sources": [
+    {
+      "ip": "10.0.0.1",
+      "alerts": 1
+    }
+  ],
+  "top_destinations": [
+    {
+      "ip": "10.0.0.2",
+      "alerts": 1
+    }
+  ]
+}

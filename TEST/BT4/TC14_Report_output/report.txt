@@ -1,0 +1,14 @@
+IDS SECURITY REPORT
+Period (UTC): 2026-11-29T12:00:00+00:00 -> 2026-11-29T13:00:00+00:00
+Total alerts: 1 | Total events: 3
+Counting policy: Select groups by first_seen (inclusive). Distributions count groups; total_events sums their entire count, including events outside the selected period.
+Severity: LOW: 0, MEDIUM: 0, HIGH: 1, CRITICAL: 0
+SID: 10001: 1
+Classtype: web-application-attack: 1
+Transport protocol: TCP: 1
+Application protocol: HTTP: 1
+Alerts per hour (UTC): 2026-11-29T12:00:00Z: 1
+Top SID: 10001 (1)
+Top classtype: web-application-attack (1)
+Top source IP: 10.0.0.1 (1)
+Top destination IP: 10.0.0.2 (1)

@@ -1,0 +1,9 @@
+{
+  "test": "TC14_Report_output",
+  "status": "PASS",
+  "evidence": {
+    "text_and_json_consistent": true,
+    "empty_report": true,
+    "path_collision_rejected": true
+  }
+}
