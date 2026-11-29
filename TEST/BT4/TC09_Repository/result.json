@@ -1,0 +1,10 @@
+{
+  "test": "TC09_Repository",
+  "status": "PASS",
+  "evidence": {
+    "round_trip": true,
+    "restart": true,
+    "updated_count": 2,
+    "config_validation": true
+  }
+}
