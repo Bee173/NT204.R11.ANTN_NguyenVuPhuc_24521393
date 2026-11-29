@@ -1,0 +1,9 @@
+{
+  "test": "TC07_Aggregation_window",
+  "status": "PASS",
+  "evidence": {
+    "inclusive_window": 60,
+    "count_after_restart": 5,
+    "last_seen": 1795953660
+  }
+}
