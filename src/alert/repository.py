@@ -1,6 +1,7 @@
 """SQLite lưu đầy đủ alert, kèm các cột phục vụ truy vấn."""
 import json
 import sqlite3
+from contextlib import contextmanager
 from pathlib import Path
 
 from src.alert.config import parse_time
@@ -41,12 +42,27 @@ class AlertRepository:
         )
         values = [alert.get(field) for field in fields]
         values.append(json.dumps(alert, ensure_ascii=False, allow_nan=False))
-        with self.connection:
-            self.connection.execute("""
+        sql = """
                 INSERT INTO alerts VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
                 ON CONFLICT(alert_id) DO UPDATE SET
+                    sid=excluded.sid, src_ip=excluded.src_ip, dst_ip=excluded.dst_ip,
+                    severity=excluded.severity, protocol=excluded.protocol,
+                    application_protocol=excluded.application_protocol,
+                    classtype=excluded.classtype, first_seen=excluded.first_seen,
                     last_seen=excluded.last_seen, document=excluded.document
-            """, values)
+            """
+        if self.connection.in_transaction:
+            self.connection.execute(sql, values)
+        else:
+            with self.connection:
+                self.connection.execute(sql, values)
+
+    @contextmanager
+    def transaction(self):
+        """Keep lookup and update atomic across independent SQLite writers."""
+        with self.connection:
+            self.connection.execute("BEGIN IMMEDIATE")
+            yield
 
     def find_group(self, alert, window):
         timestamp = alert["timestamp"]
@@ -54,12 +70,12 @@ class AlertRepository:
             SELECT document FROM alerts
             WHERE sid=? AND src_ip=? AND dst_ip=? AND severity=?
                 AND protocol=? AND application_protocol=? AND classtype IS ?
-                AND first_seen BETWEEN ? AND ?
+                AND first_seen <= ? AND first_seen + ? >= ?
             ORDER BY first_seen DESC, alert_id LIMIT 1
         """, (
             alert["sid"], alert["src_ip"], alert["dst_ip"], alert["severity"],
             alert["protocol"], alert["application_protocol"], alert["classtype"],
-            timestamp - window, timestamp,
+            timestamp, window, timestamp,
         )).fetchone()
         return json.loads(row[0]) if row else None
 

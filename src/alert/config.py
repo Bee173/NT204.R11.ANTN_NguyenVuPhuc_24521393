@@ -15,6 +15,8 @@ def parse_time(value):
         raise ValueError("timestamp must be Unix seconds or ISO 8601")
     try:
         number = float(value)
+    except OverflowError as error:
+        raise ValueError("timestamp is too large") from error
     except ValueError:
         try:
             date = datetime.fromisoformat(value.strip().replace("Z", "+00:00"))
@@ -23,6 +25,10 @@ def parse_time(value):
             raise ValueError("invalid timestamp") from error
     if not math.isfinite(number) or number < 0:
         raise ValueError("timestamp must be finite and nonnegative")
+    try:
+        datetime.fromtimestamp(number, timezone.utc)
+    except (ValueError, OverflowError, OSError) as error:
+        raise ValueError("timestamp must be representable as a UTC date") from error
     return number
 
 
@@ -42,6 +48,22 @@ def severity_name(value):
     return value.strip().upper()
 
 
+def check_paths(outputs, inputs=()):
+    """Refuse identical names, symlinks and existing hard links before writing."""
+    outputs = [Path(path).resolve() for path in outputs]
+    inputs = [Path(path).resolve() for path in inputs]
+    for index, path in enumerate(outputs):
+        for other in outputs[index + 1:] + inputs:
+            if path == other or (path.exists() and other.exists() and path.samefile(other)):
+                raise ValueError("output paths must be distinct and must not overwrite inputs")
+
+
+def database_paths(path):
+    """SQLite reserves these companion filenames even without explicit WAL mode."""
+    path = str(Path(path).resolve())
+    return [path, path + "-journal", path + "-wal", path + "-shm"]
+
+
 @dataclass
 class AlertConfig:
     storage_path: str = "output/alerts.db"
@@ -56,20 +78,23 @@ class AlertConfig:
     report_top_n: int = 10
 
     def __post_init__(self):
-        if not isinstance(self.storage_path, str) or not self.storage_path.strip():
+        if (not isinstance(self.storage_path, str) or not self.storage_path.strip()
+                or "\x00" in self.storage_path):
             raise ValueError("storage_path must be a non-empty path")
         self.minimum_severity = severity_name(self.minimum_severity)
         self.default_severity = severity_name(self.default_severity)
         self.report_top_n = positive_integer(self.report_top_n, "report_top_n")
         if not isinstance(self.aggregation_enabled, bool):
             raise ValueError("aggregation_enabled must be a boolean")
-        if (
-            isinstance(self.aggregation_window, bool)
-            or not isinstance(self.aggregation_window, (int, float))
-            or not math.isfinite(self.aggregation_window)
-            or self.aggregation_window <= 0
-        ):
+        try:
+            window = float(self.aggregation_window)
+        except (TypeError, ValueError, OverflowError):
+            window = float("nan")
+        if (isinstance(self.aggregation_window, bool)
+                or not isinstance(self.aggregation_window, (int, float))
+                or not math.isfinite(window) or window <= 0):
             raise ValueError("aggregation_window must be positive and finite")
+        self.aggregation_window = window
         if not isinstance(self.suppressed_sids, (list, tuple, set)):
             raise ValueError("suppressed_sids must be a list of positive integers")
         self.suppressed_sids = {
