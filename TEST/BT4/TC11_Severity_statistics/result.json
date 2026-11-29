@@ -1,0 +1,11 @@
+{
+  "test": "TC11_Severity_statistics",
+  "status": "PASS",
+  "evidence": {
+    "total_alerts": 3,
+    "total_events": 10,
+    "severity_high": 2,
+    "empty_report": true,
+    "time_policy_explicit": true
+  }
+}
