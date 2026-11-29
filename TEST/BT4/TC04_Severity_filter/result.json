@@ -1,0 +1,9 @@
+{
+  "test": "TC04_Severity_filter",
+  "status": "PASS",
+  "evidence": {
+    "below_threshold": "filtered",
+    "at_threshold": "created",
+    "stored_alerts": 1
+  }
+}
