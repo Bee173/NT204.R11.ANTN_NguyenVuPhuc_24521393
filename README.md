@@ -1,8 +1,10 @@
-# IDS — Packet Pipeline, Flow Tracker và Snort Core Engine
+# IDS — Packet Pipeline, Core Engine, Alert và Report
 
 Chương trình thu thập packet từ network interface hoặc file PCAP, phân tích giao thức, giải mã dữ liệu, chuẩn hóa event, theo dõi flow hai chiều và đánh giá Snort rule để sinh Detection Event.
 
 `main.py` chạy pipeline BT1–BT2 và tùy chọn nối trực tiếp Core Engine của BT3 khi có `--rules`.
+Khi bật Core Engine, BT4 xử lý Detection Event thành Alert và lưu SQLite.
+`report.py` đọc các alert đã lưu để xuất báo cáo text và JSON.
 
 ## 1. Luồng xử lý
 
@@ -124,7 +126,8 @@ python main.py \
 Chọn một trong hai nguồn `--interface` hoặc `--pcap`.
 File event và file flow phải khác nhau.
 
-Mỗi lần chạy, các file output được làm trống trước khi ghi kết quả mới.
+Mỗi lần chạy, các file JSONL output được làm trống trước khi ghi kết quả mới.
+Database alert của BT4 được giữ lại giữa các lần chạy.
 
 ### Chạy end-to-end với Core Engine
 
@@ -426,3 +429,87 @@ python TEST/BT3/T14_Detection_event/verify.py
 - **Mục đích:** Hỗ trợ phân tích yêu cầu, thiết kế module, giải thích code, viết code, tạo test và rà soát lỗi.
 - **Phần có sử dụng AI:** `main.py`, các module trong `src`, script kiểm thử trong `TEST` và nội dung README.
 - Người nộp có trách nhiệm kiểm tra kết quả chạy thực tế, hiểu và giải thích được mã nguồn đã nộp.
+
+## 13. BT4: Alert và Report
+
+Pipeline: Detection Event -> Alert Manager -> Filter -> Aggregation -> SQLite.
+Report chỉ đọc SQLite; không cần chạy lại packet hoặc rule matching.
+
+### Cấu trúc
+
+| File | Trách nhiệm |
+|---|---|
+| `src/alert/config.py` | Cấu hình, severity và chuẩn hóa thời gian |
+| `src/alert/manager.py` | Validate, tạo Alert, filter và aggregation |
+| `src/alert/repository.py` | Lưu/cập nhật và truy vấn SQLite |
+| `src/report/generator.py` | Thống kê chung và xuất text/JSON |
+| `report.py` | CLI tạo báo cáo từ DB hiện có |
+| `config/alerts.json` | Cấu hình mẫu |
+| `TEST/BT4` | TC01-TC14 và test tích hợp |
+
+BT4 chỉ dùng thư viện chuẩn Python, không thêm package. Chạy pipeline PCAP vẫn
+cần Scapy như BT1-BT3.
+
+### Chạy end-to-end
+
+```bash
+python main.py \
+  --pcap TEST/BT2/T01_HTTP_URL_decode/http_url_decode.pcap \
+  --rules TEST/BT3/Main_integration/input.rules \
+  --alert-config config/alerts.json \
+  --output output/events.jsonl \
+  --flow-output output/flows.jsonl \
+  --detection-output output/detections.jsonl
+
+python report.py --config config/alerts.json \
+  --text-output output/report.txt \
+  --json-output output/report.json
+```
+
+`--alert-db` của main hoặc `--db` của report ghi đè đường dẫn trong config.
+Đường dẫn storage_path tương đối trong JSON được tính từ thư mục chứa JSON.
+Database mặc định là `output/alerts.db`; không truncate khi khởi động lại.
+
+```bash
+python report.py --db output/alerts.db \
+  --from '2026-11-29T00:00:00+07:00' \
+  --to '2026-11-29T23:59:59+07:00' \
+  --severity HIGH --sid 101501 --src-ip 10.0.0.1 --top-n 5
+```
+
+from/to nhận Unix seconds hoặc ISO 8601. ISO không có timezone được hiểu là UTC;
+báo cáo hiển thị giờ UTC. Có thêm `--dst-ip` để lọc destination.
+
+### Cấu hình và hành vi
+
+- Severity gồm LOW, MEDIUM, HIGH, CRITICAL. Mapping mặc định: priority 1 -> HIGH,
+  2 -> MEDIUM, 3 -> LOW; priority thiếu/ngoài mapping -> MEDIUM.
+- Có thể đổi severity_mapping, default_severity, minimum_severity,
+  suppressed_sids, aggregation_enabled, aggregation_window, storage_path và
+  report_top_n trong JSON. Cấu hình sai bị từ chối trước khi ghi output.
+- Alert có UUID riêng, first_seen, last_seen, count và metadata Detection Event.
+  Event sai trả rejected kèm reason; lỗi lưu DB trả error và được in warning.
+- Filter severity/SID chạy trước aggregation; alert bị lọc không lưu và không in
+  dưới dạng cảnh báo thông thường. Detection Event gốc vẫn được ghi JSONL.
+- Window cố định tính từ first_seen, đúng biên vẫn thuộc nhóm. Khóa nhóm gồm
+  SID/src_ip/dst_ip và phân biệt severity/protocol/application_protocol/classtype.
+  Event tới trước first_seen tạo nhóm riêng. Metadata port/flow/match của nhóm
+  lấy từ detection đầu; count và last_seen được cập nhật.
+- Query/report chọn nhóm có first_seen trong [from,to], tính cả hai biên.
+  total_alerts là số nhóm; total_events cộng toàn bộ count của các nhóm này,
+  có thể gồm detection ngoài khoảng nếu nhóm cắt ngang biên thời gian.
+- Phân bố severity, SID/classtype, protocol và Top-N IP đếm nhóm. Bucket giờ UTC
+  dùng first_seen. Không phân bổ ngược count vào từng giờ detection.
+- Report trả báo cáo rỗng hợp lệ khi query không có dữ liệu. DB phải tồn tại;
+  report mở read-only và không tạo DB mới khi gõ sai đường dẫn.
+
+### Kiểm thử và AI
+
+```bash
+python TEST/BT4/run_all.py
+```
+
+Mỗi TC có verifier và result.json. summary.json lưu output/exit code thật của lần
+chạy cả bộ; xem `TEST/BT4/README.md` cho ánh xạ đề và các trường hợp biên.
+Code BT4, CLI, cấu hình, test và tài liệu có ChatGPT/Codex hỗ trợ, theo khai báo AI
+ở mục 12; người nộp cần hiểu và giải thích được code.

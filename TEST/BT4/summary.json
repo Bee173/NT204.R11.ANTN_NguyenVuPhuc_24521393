@@ -1,0 +1,102 @@
+{
+  "passed": 16,
+  "total": 16,
+  "results": [
+    {
+      "test": "Integration",
+      "returncode": 0,
+      "stdout": "PASS Integration\n",
+      "stderr": ""
+    },
+    {
+      "test": "Robustness",
+      "returncode": 0,
+      "stdout": "........\n----------------------------------------------------------------------\nRan 8 tests in 0.914s\n\nOK\nPASS Robustness\n",
+      "stderr": ""
+    },
+    {
+      "test": "TC01_Valid_event",
+      "returncode": 0,
+      "stdout": "PASS TC01_Valid_event\n",
+      "stderr": ""
+    },
+    {
+      "test": "TC02_Severity_mapping",
+      "returncode": 0,
+      "stdout": "PASS TC02_Severity_mapping\n",
+      "stderr": ""
+    },
+    {
+      "test": "TC03_Invalid_event",
+      "returncode": 0,
+      "stdout": "PASS TC03_Invalid_event\n",
+      "stderr": ""
+    },
+    {
+      "test": "TC04_Severity_filter",
+      "returncode": 0,
+      "stdout": "PASS TC04_Severity_filter\n",
+      "stderr": ""
+    },
+    {
+      "test": "TC05_SID_filter",
+      "returncode": 0,
+      "stdout": "PASS TC05_SID_filter\n",
+      "stderr": ""
+    },
+    {
+      "test": "TC06_Distinct_events",
+      "returncode": 0,
+      "stdout": "PASS TC06_Distinct_events\n",
+      "stderr": ""
+    },
+    {
+      "test": "TC07_Aggregation_window",
+      "returncode": 0,
+      "stdout": "PASS TC07_Aggregation_window\n",
+      "stderr": ""
+    },
+    {
+      "test": "TC08_Outside_window",
+      "returncode": 0,
+      "stdout": "PASS TC08_Outside_window\n",
+      "stderr": ""
+    },
+    {
+      "test": "TC09_Repository",
+      "returncode": 0,
+      "stdout": "PASS TC09_Repository\n",
+      "stderr": ""
+    },
+    {
+      "test": "TC10_Query",
+      "returncode": 0,
+      "stdout": "PASS TC10_Query\n",
+      "stderr": ""
+    },
+    {
+      "test": "TC11_Severity_statistics",
+      "returncode": 0,
+      "stdout": "PASS TC11_Severity_statistics\n",
+      "stderr": ""
+    },
+    {
+      "test": "TC12_Top_SID_IP",
+      "returncode": 0,
+      "stdout": "PASS TC12_Top_SID_IP\n",
+      "stderr": ""
+    },
+    {
+      "test": "TC13_Protocol_time",
+      "returncode": 0,
+      "stdout": "PASS TC13_Protocol_time\n",
+      "stderr": ""
+    },
+    {
+      "test": "TC14_Report_output",
+      "returncode": 0,
+      "stdout": "PASS TC14_Report_output\n",
+      "stderr": ""
+    }
+  ]
+}
